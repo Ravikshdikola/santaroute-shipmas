@@ -52,6 +52,8 @@ When only Bengaluru is available as the starting city, the app can use a regular
 
 Festival routes require a source connecting each activity to the selected observance and an exact Google Maps listing or published pin for its venue. An ordinary lunch can support the itinerary. Recurring festivities may appear with a request to check the schedule when the selected date is unpublished. If no festival venue qualifies, the planner reports that it could not verify one. Sample routes illustrate a regular day.
 
+For Christmas Day 2026, plans from Kundalahalli and Thubarahalli can fill missing parts of the day using checked Christmas venues in east and central Bengaluru. These stops include specific map links and ask visitors to check schedules before going.
+
 The browser sends neighborhood-rounded coordinates to Photon or its backup, BigDataCloud. BigDataCloud uses coordinate and network signals to improve its IP geolocation data. If neither lookup finds an area, SantaRoute keeps the rounded coordinates for a server lookup when you plan. The server sends audio to Sarvam, transcribed text and planning evidence to Gemini, and destination and preferences to Tavily. The app does not store voice clips or route history. Server geocoding throttling and caching apply to one process. [Photon API](https://github.com/komoot/photon#demo-server) · [BigDataCloud data use](https://www.bigdatacloud.com/docs/article/why-is-reverse-geocoding-api-free) · [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/)
 
 ## Use SantaRoute in ASI:One

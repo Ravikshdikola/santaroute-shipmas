@@ -337,6 +337,10 @@ DATED_FESTIVAL_VENUES = {
                    "https://hellolittleweekend.com/guides/christmas-and-new-year-in-bangalore/",
                    "Phoenix Marketcity is listed for Christmas decorations during December 2026. Check the mall's holiday hours before visiting.",
                    "https://www.google.com/maps/search/?api=1&query=12.995854%2C77.696350"),
+        KnownVenue("Church Street", "Church Street, Shanthala Nagar, Bengaluru",
+                   "https://hellolittleweekend.com/guides/christmas-and-new-year-in-bangalore/",
+                   "Church Street is listed for a Christmas lights walk after dark on December 25, 2026. Check local updates before visiting.",
+                   feature_link("32a49eb101436b6d")),
     ),
 }
 

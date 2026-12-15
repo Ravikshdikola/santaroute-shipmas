@@ -74,6 +74,16 @@ LOCAL_ACTIVITIES = {
     "arcade": ("event", "Try the arcade games or book a bowling lane.", "आर्केड गेम खेलें या बॉलिंग लेन बुक करें।"),
     "sweets": ("food", "Pick up a few sweets at the Hoodi shop.", "हूडी की दुकान से कुछ मिठाइयाँ लें।"),
 }
+EAST_BENGALURU_CHRISTMAS_VISITS = (
+    ("10:30", "Phoenix Marketcity", "event", "See the Christmas displays at the mall.",
+     "मॉल की क्रिसमस सजावट देखें।"),
+    ("13:15", "153 Biere Street", "food", "Check the Christmas brunch listing and reserve a table if available.",
+     "क्रिसमस ब्रंच की जानकारी देखें और जगह मिलने पर टेबल बुक करें।"),
+    ("15:45", "Koshy's", "food", "Try the bakery’s traditional Christmas plum cake if it is in stock.",
+     "अगर उपलब्ध हो तो बेकरी का पारंपरिक क्रिसमस प्लम केक चखें।"),
+    ("18:30", "Church Street", "lights", "Walk along Church Street after dark to see the Christmas lights.",
+     "अँधेरा होने के बाद क्रिसमस की रोशनी देखने चर्च स्ट्रीट पर टहलें।"),
+)
 
 
 class ServiceError(Exception):
@@ -434,11 +444,13 @@ class Planner:
                     title = item.get("title", "")[:150]
                     unique[url] = Evidence(title, url, excerpt[:850], period,
                                            published_references(url, title, excerpt, item.get("raw_content") or ""))
+        catalog = []
         for venue in festival_venues:
+            unique.pop(venue.source_url, None)
             reference = MapReference(venue.maps_url, f"{venue.name}, {venue.address}", venue.name, True)
-            unique[venue.source_url] = Evidence(venue.name, venue.source_url, venue.description,
-                                               map_references=(reference,), festival_catalog=True)
-        return list(unique.values())
+            catalog.append(Evidence(venue.name, venue.source_url, venue.description,
+                                    map_references=(reference,), festival_catalog=True))
+        return [*unique.values(), *catalog]
 
     async def match_maps(self, references: list[MapReference], name: str, address: str, city: str) -> str:
         pin = ""
@@ -668,27 +680,32 @@ class Planner:
                 if not stops:
                     raise
         if day.occasion:
-            if not any(stop["festival_stop"] for stop in stops):
-                raise ServiceError("no_festival_stops", 404)
             ordinary_lunch = next((stop for stop in stops if not stop["festival_stop"]), None)
             if any(stop["period"] == "lunch" and stop["festival_stop"] for stop in stops):
                 ordinary_lunch = None
             stops = [stop for stop in stops if stop["festival_stop"] or stop is ordinary_lunch]
+            if (missing and day.occasion == "christmas" and day.date == CHRISTMAS_SAMPLE
+                    and known_locality(location.label) and not intent.preferences.strip()):
+                stops = self.fill_christmas_periods(stops, ui_language, day)
+            if not any(stop["festival_stop"] for stop in stops):
+                raise ServiceError("no_festival_stops", 404)
+            missing = set(EXPANDED_TOPICS) - {stop["period"] for stop in stops}
         if not stops:
             raise ServiceError("no_mapped_stops" if had_candidates else "no_sources", 404)
-        script = draft.spoken_script
+        draft_stops = draft.stops if draft else []
+        script = draft.spoken_script if draft else ""
         # Regenerate narration from the validated stops when a draft lost a stop
         # or its claimed confirmation did not survive source validation.
         rejected_claim = any(
             stop.availability_quote and stop.source_id <= len(evidence)
             and not dated_evidence(stop.availability_quote, evidence[stop.source_id - 1].excerpt, day.date)
-            for stop in draft.stops
+            for stop in draft_stops
         )
-        if day.occasion or rejected_claim or len(stops) != len(draft.stops) or len(script.split()) >= 120:
+        if day.occasion or rejected_claim or len(stops) != len(draft_stops) or len(script.split()) >= 120:
             script = self.brief_script(stops, voice_language, day)
-        route_note = draft.route_note
-        summary = draft.summary
-        if len(stops) != len(draft.stops):
+        route_note = draft.route_note if draft else ""
+        summary = draft.summary if draft else ""
+        if len(stops) != len(draft_stops):
             summary = ("इस दिन की सैर के लिए Google Maps पर मिली जगहें।" if ui_language == "hi-IN"
                        else "Stops for your day with verified locations.")
             route_note = ""
@@ -710,6 +727,31 @@ class Planner:
             route_note = " ".join(filter(None, (route_note, moon_note)))
         return {"date": day.date.isoformat(), "occasion": occasion, "location": location.label, "summary": summary,
                 "route_note": route_note, "party": intent.party, "stops": stops}, script
+
+    @staticmethod
+    def fill_christmas_periods(stops: list[dict], language: Locale, day: PlanDay) -> list[dict]:
+        venues = {venue.name: venue for venue in (
+            *FESTIVAL_VENUES["bengaluru", "christmas"],
+            *DATED_FESTIVAL_VENUES["bengaluru", "christmas", day.date.isoformat()],
+        )}
+        occupied = {stop["period"] for stop in stops}
+        used_names = {normalize_place_name(stop["name"]) for stop in stops}
+        used_maps = {listing.key for stop in stops if (listing := listing_from_url(stop["maps_url"]))}
+        additions = []
+        for time, name, category, highlight, highlight_hi in EAST_BENGALURU_CHRISTMAS_VISITS:
+            period = day_part(time)
+            if period in occupied or normalize_place_name(name) in used_names:
+                continue
+            venue = venues[name]
+            listing = listing_from_url(venue.maps_url)
+            if listing and listing.key not in used_maps:
+                additions.append({
+                    "time": time, "period": period, "name": name, "address": venue.address, "category": category,
+                    "highlight": highlight_hi if language == "hi-IN" else highlight,
+                    "festival_stop": True, "availability": "check_hours", "source_url": venue.source_url,
+                    "maps_url": listing.url, "map_pin": listing.is_pin, "evidence": "",
+                })
+        return sorted([*stops, *additions], key=lambda stop: stop["time"])
 
     def east_bengaluru_route(self, location: Location, intent: Intent, ui_language: Locale, voice_language: Locale, day: PlanDay):
         hindi = ui_language == "hi-IN"
