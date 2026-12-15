@@ -56,7 +56,7 @@ The browser sends neighborhood-rounded coordinates to Photon or its backup, BigD
 
 ## Use SantaRoute in ASI:One
 
-The deployed SantaRoute agent address is `agent1qwxsaskrlse7p6g94d2kclhjxju690gwuyj6m2srqt3tvxmpw8at258u2n8`. [Render website](https://santaroute.onrender.com/) · [Live agent endpoint details](https://santaroute.onrender.com/agent_info)
+The deployed SantaRoute agent is **@santaroute**, at `agent1qwxsaskrlse7p6g94d2kclhjxju690gwuyj6m2srqt3tvxmpw8at258u2n8`. [Chat with SantaRoute in ASI:One](https://asi1.ai/ai/agent1qwxsaskrlse7p6g94d2kclhjxju690gwuyj6m2srqt3tvxmpw8at258u2n8) · [Agentverse profile](https://agentverse.ai/agents/details/agent1qwxsaskrlse7p6g94d2kclhjxju690gwuyj6m2srqt3tvxmpw8at258u2n8/profile) · [Render website](https://santaroute.onrender.com/)
 
 In [ASI:One](https://asi1.ai/), select SantaRoute from the agent picker or mention its registered handle. Include the city, date, and group. The Agent Chat Protocol reply contains the itinerary, map links, sources, and any opening hours that still need checking.
 
