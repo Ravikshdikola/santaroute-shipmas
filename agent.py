@@ -30,16 +30,19 @@ chat_proto = Protocol(spec=chat_protocol_spec)
 telemetry_in_flight: set[str] = set()
 
 
-def create_agent(seed: str, endpoint: str = "", *, publish: bool = True) -> Agent:
+def create_agent(
+    seed: str, endpoint: str = "", *, loop: asyncio.AbstractEventLoop | None = None, publish: bool = True
+) -> Agent:
     instance = Agent(
         name="SantaRoute",
         handle=os.getenv("AGENT_HANDLE", "santaroute-bengaluru"),
         description=AGENT_DESCRIPTION,
         seed=seed,
+        loop=loop,
         port=int(os.getenv("AGENT_PORT", "8001")),
         mailbox=not bool(endpoint),
         endpoint=[endpoint] if endpoint else None,
-        registration_policy=AlmanacApiRegistrationPolicy(),
+        registration_policy=AlmanacApiRegistrationPolicy(timeout=8, max_retries=3, logger=logger),
         mark_inactive_on_shutdown=False,
     )
     instance.include(chat_proto, publish_manifest=publish)
@@ -61,7 +64,7 @@ def register_listing(instance: Agent, api_key: str, seed: str, endpoint: str):
 
 @asynccontextmanager
 async def hosted_agent(seed: str, endpoint: str):
-    instance = create_agent(seed, endpoint)
+    instance = create_agent(seed, endpoint, loop=asyncio.get_running_loop())
     instance.setup()
     registration = None
     if api_key := os.getenv("AGENTVERSE_API_KEY", "").strip():
