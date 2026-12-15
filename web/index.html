@@ -7,8 +7,9 @@
   <meta name="description" content="Choose a date, starting point, and group. Plan a full day around an Indian festival or explore on a regular day.">
   <title>SantaRoute · Your day planner</title>
   <link rel="icon" href="assets/santaroute.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/style.css?v=typed-planner">
-  <script defer src="assets/app.js?v=location-recovery"></script>
+  <link rel="stylesheet" href="assets/style.css?v=route-walk">
+  <script defer src="assets/route-walk.js"></script>
+  <script defer src="assets/app.js?v=route-walk"></script>
   <script defer src="assets/motion.js"></script>
 </head>
 <body>
@@ -109,6 +110,35 @@
         <h2 id="result-title" tabindex="-1"></h2>
         <p id="result-summary"></p>
       </div>
+      <section id="route-walk" class="route-walk" aria-labelledby="route-walk-title" hidden>
+        <div class="route-walk-header">
+          <div>
+            <h3 id="route-walk-title"></h3>
+            <p class="route-walk-caption"><time id="route-walk-time"></time><span id="route-walk-venue"></span></p>
+          </div>
+          <button id="route-walk-toggle" type="button" class="route-walk-toggle" hidden>
+            <span class="route-walk-icon" aria-hidden="true"></span><span id="route-walk-toggle-label"></span>
+          </button>
+        </div>
+        <div class="route-walk-scene">
+          <div class="route-walk-path">
+            <div class="route-walk-line" aria-hidden="true"></div>
+            <div id="route-walk-santa" class="route-walk-santa" aria-hidden="true">
+              <span class="santa-shadow"></span>
+              <span class="santa-leg santa-leg-back"></span><span class="santa-leg santa-leg-front"></span>
+              <span class="santa-body">
+                <span class="santa-sack"></span>
+                <span class="santa-coat"></span>
+                <span class="santa-arm"></span>
+                <span class="santa-face"></span>
+                <span class="santa-beard"></span>
+                <span class="santa-hat"></span>
+              </span>
+            </div>
+            <div id="route-walk-stops" class="route-walk-stops" role="group"></div>
+          </div>
+        </div>
+      </section>
       <div id="listen" class="listen" hidden>
         <label for="audio" data-copy="listen">Listen to your route</label>
         <audio id="audio" controls autoplay preload="none"></audio>

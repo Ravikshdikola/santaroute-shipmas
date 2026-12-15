@@ -22,6 +22,8 @@ const copy = {
     explore: "Explore the day", timeOfDay: "Time of day", fullRoute: "See your full route",
     example: "Bengaluru sample", routePreview: "Your day route", loadingSample: "Loading sample stops…",
     preview: "Preview a sample route", listen: "Listen to your route", whatsapp: "Share to WhatsApp",
+    routeWalk: "Santa’s route", routeStops: "Stops in visit order",
+    pauseWalk: "Pause", playWalk: "Play route", replayWalk: "Replay",
     saveCard: "Save route card", footer: "Merry Shipmas 2026", contributors: "contributors",
     researching: "Finding nearby places for your date and checking their map locations.", ready: "Your route is below.",
     sample: "Sample route", route: "A day in", confirmed: "Confirmed for this date", checkHours: "Check opening hours",
@@ -66,6 +68,8 @@ const copy = {
     explore: "दिन की झलक", timeOfDay: "दिन का समय", fullRoute: "पूरा रूट देखें",
     example: "बेंगलुरु का नमूना", routePreview: "आपके दिन का रूट", loadingSample: "नमूना रूट लोड हो रहा है…",
     preview: "एक नमूना प्लान देखें",
+    routeWalk: "सांता का रूट", routeStops: "घूमने की जगहें क्रम से",
+    pauseWalk: "रोकें", playWalk: "रूट चलाएँ", replayWalk: "फिर चलाएँ",
     listen: "अपना प्लान सुनें", whatsapp: "WhatsApp पर शेयर करें", saveCard: "रूट कार्ड सेव करें",
     footer: "Merry Shipmas 2026", contributors: "योगदानकर्ता",
     researching: "आपकी तारीख के लिए पास की जगहें खोजकर उनकी मैप लोकेशन जाँच रहे हैं।",
@@ -510,7 +514,7 @@ function stopStatus(stop, plan) {
   return plan.occasion ? words.checkHolidayHours : words.checkHours;
 }
 
-function renderRoute(plan) {
+function renderRoute(plan, animateWalk = false) {
   const words = copy[language];
   el("result-date").textContent = [plan.sample ? words.sample : "", words[plan.party], dateLabel(plan.date)].filter(Boolean).join(" · ");
   el("result-title").textContent = routeTitle(plan);
@@ -539,6 +543,7 @@ function renderRoute(plan) {
     row.append(marker, content);
     return row;
   }));
+  renderRouteWalk(plan.stops, words, animateWalk);
   const note = [plan.locationSource === "ip" ? words.approx : "", plan.route_note].filter(Boolean).join(" ");
   el("route-note").textContent = note;
   el("route-note").hidden = !note;
@@ -553,7 +558,7 @@ function renderRoute(plan) {
 
 function showRoute() {
   shareMessage = "";
-  renderRoute(currentPlan);
+  renderRoute(currentPlan, true);
   el("result").hidden = false;
   el("stops").setAttribute("data-reveal", "");
   setPlannerStatus("idle", "ready");

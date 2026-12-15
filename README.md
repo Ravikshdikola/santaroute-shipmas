@@ -7,6 +7,8 @@ SantaRoute is a bilingual day planner. Start from your current location or enter
 
 The date picker starts at today's date in India and accepts today and future dates. **Plan style** automatically displays the festival for the selected date or **Regular day** for an ordinary date. You can switch to a regular outing on a festival date. Open **Indian festival calendar** to jump to an upcoming published observance. The app lists selected national and regional observances for 2026 and 2027, and fixed-date holidays in other years. Local holidays may differ. Lunar observances marked with an asterisk can shift with local moon sighting. [ISRO holiday calendar](https://www.iirs.gov.in/holidaycalender/) · [2026 restricted holidays](https://cag.gov.in/en/pages/single/page-defence-new-delhi-holidaylist) · [2027 DoPT calendar](https://cdnbbsr.s3waas.gov.in/s3kv05c620bb840f3c37721275743f5e1a/uploads/2026/12/2026120276.pdf)
 
+**Santa’s route** animates the itinerary in visit order. Pause or replay it, or select a marker to highlight its stop. Use the stop’s Google Maps link for directions. With reduced motion enabled, the timeline offers the same stop markers as a static view.
+
 ## Run locally
 
 Use Python 3.11 or 3.12. From this directory, create an environment and copy the configuration template.
