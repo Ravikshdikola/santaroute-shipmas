@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f1e7">
+  <meta name="description" content="Choose a date, starting point, and group. Plan a full day around an Indian festival or explore on a regular day.">
+  <title>SantaRoute · Your day planner</title>
+  <link rel="icon" href="assets/santaroute.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css?v=typed-planner">
+  <script defer src="assets/app.js?v=location-recovery"></script>
+  <script defer src="assets/motion.js"></script>
+</head>
+<body>
+  <header class="topbar wrap">
+    <a class="brand" href="./" aria-label="SantaRoute">
+      <img width="41" height="41" src="assets/santaroute.svg" alt="">
+      Santa<span>Route</span>
+    </a>
+    <div class="language" aria-label="Language" role="group">
+      <button type="button" data-lang="en-IN" aria-pressed="true">English</button>
+      <button type="button" data-lang="hi-IN" lang="hi-IN" aria-pressed="false">हिन्दी</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero" id="hero" aria-labelledby="hero-title">
+      <div class="hero-content">
+        <p class="date-mark"><span aria-hidden="true">✦</span> <time id="hero-date"></time></p>
+        <h1 id="hero-title" aria-live="polite"><span id="hero-first">Your day,</span><em data-copy="heroSecond">all mapped out.</em></h1>
+        <p class="hero-description" data-copy="intro">Choose a date, starting point, and group. Find real places to visit from morning to evening.</p>
+
+        <form id="plan-form" class="plan-panel" aria-label="Day planner" data-label="plannerLabel">
+          <fieldset id="plan-fields" class="plan-fields">
+            <div class="destination-heading">
+              <label for="destination" data-copy="destination">Destination</label>
+              <button type="button" id="use-location" data-copy="useLocation">Use current location</button>
+            </div>
+            <div class="destination-field">
+              <span class="map-pin" aria-hidden="true"></span>
+              <input id="destination" name="destination" type="text" maxlength="120" placeholder="City, area, or landmark" aria-describedby="destination-status">
+            </div>
+            <p id="destination-status" role="status"></p>
+            <div class="date-fields">
+              <div>
+                <label for="visit-date" data-copy="visitDate">Plan date</label>
+                <input id="visit-date" name="date" type="date" max="9999-12-31" required>
+              </div>
+              <div>
+                <label for="plan-theme" data-copy="planStyle">Plan style</label>
+                <select id="plan-theme" name="theme" disabled>
+                  <option value="auto">Checking date…</option>
+                </select>
+              </div>
+            </div>
+            <details class="festival-calendar">
+              <summary data-copy="calendar">Indian festival calendar</summary>
+              <label for="festival-jump" class="sr-only" data-copy="chooseFestival">Choose a festival date</label>
+              <select id="festival-jump"></select>
+              <p id="calendar-note"></p>
+              <div id="calendar-sources" class="calendar-sources" hidden></div>
+            </details>
+            <fieldset class="party-fieldset">
+              <legend data-copy="partyLegend">Who’s coming?</legend>
+              <div class="party-options">
+                <label class="party-option"><input type="radio" name="party" value="solo" checked><span class="party-icon" aria-hidden="true">●</span><span data-copy="solo">Solo</span></label>
+                <label class="party-option"><input type="radio" name="party" value="friends"><span class="party-icon" aria-hidden="true">✺</span><span data-copy="friends">Friends</span></label>
+                <label class="party-option"><input type="radio" name="party" value="couple"><span class="party-icon" aria-hidden="true">♥</span><span data-copy="couple">Couple</span></label>
+                <label class="party-option"><input type="radio" name="party" value="family"><span class="party-icon" aria-hidden="true">✿</span><span data-copy="family">Family</span></label>
+              </div>
+            </fieldset>
+          </fieldset>
+          <button type="submit" class="button primary" id="plan-button"><span data-copy="planButton">Plan my day</span><span aria-hidden="true">↗</span></button>
+          <div class="planning-track" id="planning-track" aria-hidden="true" hidden><span></span><span></span><span></span><span></span></div>
+          <p id="planner-status" role="status" aria-live="polite" hidden></p>
+        </form>
+      </div>
+
+      <div class="route-stage" id="route-stage" data-party="solo" data-period="morning">
+        <div class="city-art" aria-hidden="true"></div>
+        <canvas id="route-scene" class="route-scene" aria-hidden="true"></canvas>
+        <div class="stage-top">
+          <div>
+            <p class="stage-kicker" id="stage-kicker"></p>
+            <h2 id="stage-title" data-copy="explore">Explore the day</h2>
+          </div>
+          <button id="scene-toggle" class="scene-toggle" type="button" aria-pressed="false" aria-label="Pause scene animation" data-label="pauseScene" hidden><span aria-hidden="true"></span></button>
+        </div>
+        <div class="stage-controls">
+          <div class="stage-stop" aria-live="polite" aria-atomic="true">
+            <time id="stage-time"></time>
+            <h3 id="stage-venue"></h3>
+            <p id="stage-highlight"></p>
+          </div>
+          <div class="day-parts" role="group" aria-label="Time of day" data-label="timeOfDay">
+            <button type="button" data-period="morning" aria-pressed="true"><span aria-hidden="true">◒</span><span data-copy="morning">Morning</span></button>
+            <button type="button" data-period="lunch" aria-pressed="false"><span aria-hidden="true">☀</span><span data-copy="lunch">Lunch</span></button>
+            <button type="button" data-period="afternoon" aria-pressed="false"><span aria-hidden="true">✦</span><span data-copy="afternoon">Afternoon</span></button>
+            <button type="button" data-period="evening" aria-pressed="false"><span aria-hidden="true">☾</span><span data-copy="evening">Evening</span></button>
+          </div>
+          <button type="button" class="text-button" id="preview"><span id="preview-label" data-copy="preview">Preview a sample route</span><span aria-hidden="true">↗</span></button>
+        </div>
+      </div>
+    </section>
+
+    <section id="result" class="result panel" aria-labelledby="result-title" hidden>
+      <div class="result-header">
+        <p class="result-date" id="result-date"></p>
+        <h2 id="result-title" tabindex="-1"></h2>
+        <p id="result-summary"></p>
+      </div>
+      <div id="listen" class="listen" hidden>
+        <label for="audio" data-copy="listen">Listen to your route</label>
+        <audio id="audio" controls autoplay preload="none"></audio>
+      </div>
+      <p id="audio-status" role="status" hidden></p>
+      <ol id="stops" class="timeline"></ol>
+      <p id="route-note" class="route-note" hidden></p>
+      <div class="share-actions">
+        <a id="whatsapp" class="button primary" target="_blank" rel="noopener noreferrer">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.7 11.6a8.8 8.8 0 0 1-13 7.7L3 21l1.5-4.6a8.8 8.8 0 1 1 16.2-4.8Z"/><path d="M8.5 8c-.9 1.5.2 3.8 1.8 5.3 1.7 1.6 4 2.5 5.2 1.3l.7-1.1-2.6-1.3-.8 1c-1.5-.5-2.6-1.6-3.1-3l.8-.9-1.1-2.5Z"/></svg>
+          <span data-copy="whatsapp">Share to WhatsApp</span>
+        </a>
+        <button id="save-card" class="button secondary" type="button"><span aria-hidden="true">↓</span> <span data-copy="saveCard">Save route card</span></button>
+      </div>
+      <p id="share-status" class="share-status" role="status" hidden></p>
+    </section>
+  </main>
+
+  <footer class="wrap site-footer">
+    <span><strong>SantaRoute</strong> <span class="footer-dot">·</span> <span data-copy="footer">Merry Shipmas 2026</span></span>
+    <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap <span data-copy="contributors">contributors</span></a>
+  </footer>
+</body>
+</html>
