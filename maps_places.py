@@ -267,6 +267,27 @@ KUNDALAHALLI_VENUES = {
 }
 
 LOCAL_VENUES = {
+    "pune": (
+        KnownVenue("Pataleshwar Cave Temple", "Jangli Maharaj Road, Shivajinagar, Pune",
+                   "https://www.explorepune.in/parks-lakes-monuments/pataleshwar-cave-temple-shivajinagar",
+                   "A rock-cut monument with a stone pavilion in central Pune.", feature_link("e5b820b6a14c49ff"), "shivajinagar"),
+        KnownVenue("Asha Dining Hall", "Apte Road, Deccan Gymkhana, Pune",
+                   "https://curiousspoon.app/spot/pune/asha-dining-hall",
+                   "A dining hall known for its Maharashtrian vegetarian thali.",
+                   place_id_link("Asha Dining Hall, Apte Road, Pune", "ChIJqbf39HjAwjsRTXSrCxAIfk0"), "deccan gymkhana"),
+        KnownVenue("Shaniwar Wada", "Shaniwar Peth, Pune",
+                   "https://pune.gov.in/en/tourist-place/shaniwarwada/",
+                   "A historic fort in central Pune. Check visitor hours before going.",
+                   "https://www.google.com/maps/search/?api=1&query=18.5196287%2C73.8554096", "shaniwar peth"),
+        KnownVenue("Saras Baug", "Saras Baug Road, near Swargate, Pune",
+                   "https://pune.pronit.in/attractions/saras-baug/",
+                   "A public garden with paths around its pond and a temple within the grounds.",
+                   "https://www.google.com/maps/search/?api=1&query=18.50083%2C73.85281", "swargate"),
+        KnownVenue("Cafe Goodluck", "Fergusson College Road, Goodluck Chowk, Deccan Gymkhana, Pune",
+                   "https://mypunepulse.com/hungry-on-fc-road-these-7-spots-will-feed-you-well-even-in-low-budget/",
+                   "An Irani café known for chai and bun maska.",
+                   place_id_link("Cafe Goodluck, Deccan Gymkhana, Pune", "ChIJ4czX-oe_wjsRF5s3E6HDKng"), "deccan gymkhana"),
+    ),
     "bengaluru": (
         *KUNDALAHALLI_VENUES.values(),
         KnownVenue("Visvesvaraya Industrial and Technological Museum", "Kasturba Road, Bengaluru",
@@ -346,7 +367,7 @@ DATED_FESTIVAL_VENUES = {
 
 
 def local_venues(city: str) -> tuple[KnownVenue, ...]:
-    key = map_text(city).removesuffix(" india").removesuffix(" karnataka").removesuffix(" rajasthan")
+    key = map_text(city).removesuffix(" india").removesuffix(" karnataka").removesuffix(" rajasthan").removesuffix(" maharashtra")
     return LOCAL_VENUES.get(key, ())
 
 

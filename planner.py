@@ -90,6 +90,34 @@ EAST_BENGALURU_CHRISTMAS_VISITS = (
     ("18:30", "Church Street", "lights", "Walk along Church Street after dark to see the Christmas lights.",
      "अँधेरा होने के बाद क्रिसमस की रोशनी देखने चर्च स्ट्रीट पर टहलें।"),
 )
+CENTRAL_BENGALURU_DIWALI_VISITS = (
+    ("10:00", "Gandhi Bazaar Flower Market", "market", "Browse garlands used in Diwali decorations.",
+     "दिवाली की सजावट के लिए फूलों की मालाएँ देखें।"),
+    ("13:00", "Kanti Sweets", "food", "Pick up a box of traditional Diwali mithai.",
+     "दिवाली के लिए पारंपरिक मिठाइयों का डिब्बा लें।"),
+    ("15:30", "KR Market", "market", "Look for clay diyas and festive flowers at the market.",
+     "बाज़ार में मिट्टी के दीये और त्योहार के फूल देखें।"),
+    ("15:30", "Gandhi Bazaar Flower Market", "market", "Browse flowers and garlands for Diwali decorations.",
+     "दिवाली की सजावट के लिए फूल और मालाएँ देखें।"),
+    ("18:00", "ISKCON Sri Radha Krishna Temple", "service", "Check the temple’s schedule for the annual Deepavali lamps.",
+     "दिवाली के दीपों का समय मंदिर से पता करें।"),
+)
+CENTRAL_PUNE_VISITS = (
+    ("10:00", "Pataleshwar Cave Temple", "walk", "See the rock-cut chambers and the stone Nandi pavilion.",
+     "चट्टान में बनी गुफाएँ और नंदी मंडप देखें।"),
+    ("10:00", "Shaniwar Wada", "walk", "Visit the historic fort walls and the Delhi Darwaja entrance.",
+     "किले की ऐतिहासिक दीवारें और दिल्ली दरवाज़ा देखें।"),
+    ("13:00", "Asha Dining Hall", "food", "Try a Maharashtrian vegetarian thali.",
+     "महाराष्ट्रीयन शाकाहारी थाली चखें।"),
+    ("15:00", "Shaniwar Wada", "walk", "Visit the historic fort walls and the Delhi Darwaja entrance.",
+     "किले की ऐतिहासिक दीवारें और दिल्ली दरवाज़ा देखें।"),
+    ("15:00", "Saras Baug", "walk", "Explore the garden paths by the pond.",
+     "तालाब के किनारे बगीचे की पगडंडियों पर टहलें।"),
+    ("18:00", "Saras Baug", "walk", "Take an evening walk along the garden paths by the pond.",
+     "शाम को तालाब के किनारे बगीचे में टहलें।"),
+    ("18:00", "Cafe Goodluck", "food", "Try Irani chai and bun maska at this Deccan Gymkhana café.",
+     "डेक्कन जिमखाना के इस कैफ़े में ईरानी चाय और बन मस्का चखें।"),
+)
 
 
 class ServiceError(Exception):
@@ -747,17 +775,17 @@ class Planner:
             )
             missing = set(EXPANDED_TOPICS) - {stop["period"] for stop in stops}
         local_fallback = False
-        if day.occasion:
-            if (missing and day.occasion == "christmas" and day.date == CHRISTMAS_SAMPLE
-                    and known_locality(location.label) and not intent.preferences.strip()):
-                stops = self.fill_christmas_periods(stops, ui_language, day)
-            if not any(stop["festival_stop"] for stop in stops):
-                raise ServiceError("no_festival_stops", 404)
-        elif missing and known_locality(location.label) and not intent.preferences.strip():
-            fallback, _ = self.east_bengaluru_route(location, intent, ui_language, voice_language, day)
-            completed = self.add_missing_stops(stops, fallback["stops"])
+        if missing and not intent.preferences.strip():
+            if not day.occasion and known_locality(location.label):
+                fallback, _ = self.east_bengaluru_route(location, intent, ui_language, voice_language, day)
+                additions = fallback["stops"]
+            else:
+                additions = self.catalog_stops(location, intent.party, ui_language, day)
+            completed = self.add_missing_stops(stops, additions)
             local_fallback = completed != stops
             stops = completed
+        if day.occasion and not any(stop["festival_stop"] for stop in stops):
+            raise ServiceError("no_festival_stops", 404)
         if not stops:
             raise ServiceError("no_mapped_stops" if had_candidates else "no_sources", 404)
         missing = set(EXPANDED_TOPICS) - {stop["period"] for stop in stops}
@@ -803,29 +831,37 @@ class Planner:
         return plan, script
 
     @staticmethod
-    def fill_christmas_periods(stops: list[dict], language: Locale, day: PlanDay) -> list[dict]:
-        venues = {venue.name: venue for venue in (
-            *FESTIVAL_VENUES["bengaluru", "christmas"],
-            *DATED_FESTIVAL_VENUES["bengaluru", "christmas", day.date.isoformat()],
-        )}
-        occupied = {stop["period"] for stop in stops}
-        used_names = {normalize_place_name(stop["name"]) for stop in stops}
-        used_maps = {listing.key for stop in stops if (listing := listing_from_url(stop["maps_url"]))}
-        additions = []
-        for time, name, category, highlight, highlight_hi in EAST_BENGALURU_CHRISTMAS_VISITS:
-            period = day_part(time)
-            if period in occupied or normalize_place_name(name) in used_names:
+    def catalog_stops(location: Location, party: Party | None, language: Locale, day: PlanDay) -> list[dict]:
+        profile = PARTY_PROFILES.get(party)
+        if day.occasion == "christmas" and day.date == CHRISTMAS_SAMPLE and known_locality(location.label):
+            visits = EAST_BENGALURU_CHRISTMAS_VISITS
+            venues = (*FESTIVAL_VENUES["bengaluru", "christmas"],
+                      *DATED_FESTIVAL_VENUES["bengaluru", "christmas", day.date.isoformat()])
+        elif day.occasion == "diwali" and location.city == "Bengaluru" and not location.neighborhood:
+            visits, venues = CENTRAL_BENGALURU_DIWALI_VISITS, FESTIVAL_VENUES["bengaluru", "diwali"]
+        elif not day.occasion and not location.neighborhood and map_text(location.city) in {
+            "pune", "pune india", "pune maharashtra", "pune maharashtra india",
+        }:
+            visits, venues = CENTRAL_PUNE_VISITS, local_venues(location.city)
+        else:
+            return []
+        venues_by_name = {venue.name: venue for venue in venues}
+        result = []
+        for time, name, category, highlight, highlight_hi in visits:
+            if name == "Shaniwar Wada" and day.date.weekday() == 6:
                 continue
-            venue = venues[name]
+            period = day_part(time)
+            venue = venues_by_name[name]
             listing = listing_from_url(venue.maps_url)
-            if listing and listing.key not in used_maps:
-                additions.append({
-                    "time": time, "period": period, "name": name, "address": venue.address, "category": category,
+            if listing:
+                result.append({
+                    "time": profile.activities[period].time if profile and not day.occasion else time,
+                    "period": period, "name": name, "address": venue.address, "category": category,
                     "highlight": highlight_hi if language == "hi-IN" else highlight,
-                    "festival_stop": True, "availability": "check_hours", "source_url": venue.source_url,
+                    "festival_stop": bool(day.occasion), "availability": "check_hours", "source_url": venue.source_url,
                     "maps_url": listing.url, "map_pin": listing.is_pin, "evidence": "",
                 })
-        return sorted([*stops, *additions], key=lambda stop: stop["time"])
+        return result
 
     def east_bengaluru_route(self, location: Location, intent: Intent, ui_language: Locale, voice_language: Locale, day: PlanDay):
         hindi = ui_language == "hi-IN"
