@@ -914,6 +914,9 @@ class Planner:
             if not any(stop["festival_stop"] for stop in stops):
                 stops = []
             completed = self.add_missing_stops(stops, festival_backup)
+            if {stop["period"] for stop in completed} < {stop["period"] for stop in festival_backup}:
+                # A live stop can occupy the venue needed for another part of the backup route.
+                completed = self.add_missing_stops(festival_backup, stops)
             local_fallback = completed != stops
             stops = completed
         missing = set(EXPANDED_TOPICS) - {stop["period"] for stop in stops}
