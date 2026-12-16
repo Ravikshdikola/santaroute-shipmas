@@ -77,8 +77,9 @@ FESTIVAL_SEARCH = {
     "easter": ("Easter Sunday", ("Easter Sunday Mass church service", "Easter brunch traditional food",
                    "Easter community events", "Easter Sunday service choir community programme")),
     "orthodox-easter": ("Orthodox Easter Pascha", CHURCH_TOPICS),
-    "eid": ("Eid al-Fitr Ramzan Eid", ("Eid prayers Eidgah visitors", "Eid sweets sheer khurma festive meal",
-             "Eid bazaars and community gatherings", "Eid market lights meals celebrations")),
+    "eid": ("Eid al-Fitr Eid ul-Fitr Ramzan Eid", ("local mosque trust Eidgah namaz moon sighting visitor information",
+             "Dakhni or regional biryani Eid menu festive meal takeaway", "Eid sweets bakery shopping community gatherings",
+             "Eid bazaar festival shopping food street local tourism")),
     "bakrid": ("Eid al-Adha Bakrid", ("Eidgah mosque public prayer schedule", "Eid community meals",
                 "Eid public charity food distribution", "Eid family community gatherings")),
     "ramadan": ("Ramadan Ramzan", RAMADAN_TOPICS),
@@ -107,7 +108,8 @@ FESTIVAL_ALIASES = {
     "christmas": ("Xmas", "X-mas"), "diwali": ("Deepavali", "Deepawali", "Dipavali", "दीपावली"),
     "holi": ("Rangwali Holi",), "dussehra": ("Dasara", "Vijayadashami"), "shivratri": ("Mahashivaratri", "Shivaratri"),
     "ganesh-chaturthi": ("Ganeshotsav", "Vinayaka Chaturthi"), "onam": ("Onasadya", "Onam Sadya"),
-    "eid": ("Eid ul Fitr", "Ramzan Eid"), "bakrid": ("Bakra Eid", "Bakrid", "Eid ul Adha"),
+    "eid": ("Eid ul Fitr", "Id ul Fitr", "Eid ul Fitar", "Ramzan Eid", "Ramadan Eid", "Meethi Eid", "ईद-उल-फितर"),
+    "bakrid": ("Bakra Eid", "Bakrid", "Eid ul Adha"),
     "muharram": ("Ashura", "Muharram", "आशूरा"), "jamat-ul-vida": ("Jumat al Wida", "Alvida Jumma", "Jamat ul Vida"),
     "ramadan": ("Ramadan", "Ramzan", "Ramazan"), "ramadan-ongoing": ("Ramzan", "Ramazan"),
     "milad": ("Mawlid", "Eid e Milad", "Milad un Nabi"), "islamic-new-year": ("Hijri New Year", "1 Muharram"),
@@ -160,6 +162,19 @@ CENTRAL_BENGALURU_DIWALI_VISITS = (
     ("18:00", "ISKCON Sri Radha Krishna Temple", "service", "Check the temple’s schedule for the annual Deepavali lamps.",
      "दिवाली के दीपों का समय मंदिर से पता करें।"),
 )
+BENGALURU_EID_VISITS = (
+    ("08:30", "Jumma Masjid", "service", "Ask the mosque about the Eid prayer time and visitor arrangements before setting out.",
+     "निकलने से पहले मस्जिद से ईद की नमाज़ का समय और आगंतुकों की व्यवस्था पूछ लें।"),
+    ("13:00", "Sharief Bhai Food Plaza", "food", "Try Dakhni biryani for lunch or ask about an Eid meal to take away.",
+     "दोपहर में दक्खनी बिरयानी खाएँ या साथ ले जाने के लिए ईद के खाने के बारे में पूछें।"),
+    ("16:00", "Albert Bakery", "food", "Stop by for bakery snacks and ask what the shop has made for Eid.",
+     "बेकरी में नाश्ते के लिए रुकें और पूछें कि ईद के लिए क्या बनाया गया है।"),
+    ("18:00", "Commercial Street", "market", "Browse festive clothes and accessories on Bengaluru’s Eid shopping street.",
+     "बेंगलुरु की इस मशहूर ईद खरीदारी वाली सड़क पर त्योहार के कपड़े और सजने-सँवरने का सामान देखें।"),
+)
+# These starting areas are near enough to use the Shivajinagar–Frazer Town route.
+BENGALURU_EID_STARTS = {"", "shivajinagar", "frazer town", "fraser town", "pulikeshi nagar", "tasker town",
+                       "ulsoor", "halasuru", "mg road", "indiranagar", "domlur", "brookefield", "marathahalli"}
 CENTRAL_PUNE_VISITS = (
     ("10:00", "Pataleshwar Cave Temple", "walk", "See the rock-cut chambers and the stone Nandi pavilion.",
      "चट्टान में बनी गुफाएँ और नंदी मंडप देखें।"),
@@ -852,8 +867,16 @@ class Planner:
 
     async def draft_from_sources(self, location: Location, intent: Intent, ui_language: Locale, voice_language: Locale,
                                  day: PlanDay):
-        evidence = await self.search(location, intent.preferences, intent.party, day=day)
-        draft = await self.select_route(location, intent, ui_language, voice_language, evidence, day) if evidence else None
+        eid_backup = []
+        if day.occasion == "eid" and not intent.preferences.strip():
+            eid_backup = self.catalog_stops(location, intent.party, ui_language, day)
+        try:
+            evidence = await self.search(location, intent.preferences, intent.party, day=day)
+            draft = await self.select_route(location, intent, ui_language, voice_language, evidence, day) if evidence else None
+        except ServiceError as exc:
+            if not eid_backup or exc.code not in LIVE_PLANNING_ERRORS:
+                raise
+            evidence, draft = [], None
         lookups: dict[tuple[str, str], asyncio.Task[str]] = {}
         candidates = self.sourced_stops(draft, evidence, day) if draft else []
         stops = await self.mapped_stops(candidates, location, evidence, lookups)
@@ -862,6 +885,13 @@ class Planner:
             festive_lunch = any(stop["period"] == "lunch" and stop["festival_stop"] for stop in stops)
             ordinary_lunch = next((stop for stop in stops if not stop["festival_stop"]), None)
             stops = [stop for stop in stops if stop["festival_stop"] or (stop is ordinary_lunch and not festive_lunch)]
+        local_fallback = False
+        if eid_backup:
+            if not any(stop["festival_stop"] for stop in stops):
+                stops = []
+            completed = self.add_missing_stops(stops, eid_backup)
+            local_fallback = completed != stops
+            stops = completed
         missing = set(EXPANDED_TOPICS) - {stop["period"] for stop in stops}
         had_candidates = bool(candidates)
         if missing:
@@ -869,7 +899,6 @@ class Planner:
                 location, intent, ui_language, voice_language, day, evidence, candidates, stops, lookups,
             )
             missing = set(EXPANDED_TOPICS) - {stop["period"] for stop in stops}
-        local_fallback = False
         if missing and not intent.preferences.strip():
             if not day.occasion and known_locality(location.label):
                 fallback, _ = self.east_bengaluru_route(location, intent, ui_language, voice_language, day)
@@ -877,7 +906,7 @@ class Planner:
             else:
                 additions = self.catalog_stops(location, intent.party, ui_language, day)
             completed = self.add_missing_stops(stops, additions)
-            local_fallback = completed != stops
+            local_fallback = local_fallback or completed != stops
             stops = completed
         if day.occasion and not any(stop["festival_stop"] for stop in stops):
             raise ServiceError("no_festival_stops", 404)
@@ -934,6 +963,10 @@ class Planner:
                       *DATED_FESTIVAL_VENUES["bengaluru", "christmas", day.date.isoformat()])
         elif day.occasion == "diwali" and location.city == "Bengaluru" and not location.neighborhood:
             visits, venues = CENTRAL_BENGALURU_DIWALI_VISITS, FESTIVAL_VENUES["bengaluru", "diwali"]
+        elif day.occasion == "eid" and location.city == "Bengaluru" and (
+            known_locality(location.label) or map_text(location.neighborhood) in BENGALURU_EID_STARTS
+        ):
+            visits, venues = BENGALURU_EID_VISITS, FESTIVAL_VENUES["bengaluru", "eid"]
         elif not day.occasion and not location.neighborhood and map_text(location.city) in {
             "pune", "pune india", "pune maharashtra", "pune maharashtra india",
         }:

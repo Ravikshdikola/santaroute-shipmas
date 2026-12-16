@@ -347,6 +347,24 @@ FESTIVAL_VENUES = {
                    "ISKCON Sri Radha Krishna Temple celebrates Deepavali annually at Hare Krishna Hill with evening lamps. Check the temple's date and programme.",
                    "https://www.google.com/maps/search/?api=1&query=13.009750%2C77.551120"),
     ),
+    ("bengaluru", "eid"): (
+        KnownVenue("Jumma Masjid", "OPH Road, Shivajinagar, Bengaluru",
+                   "https://www.jummamasjidbangalore.org/calendar",
+                   "Jumma Masjid in Shivajinagar follows local announcements for Eid al-Fitr. Confirm prayer times and visitor arrangements directly with the mosque.",
+                   "https://www.google.com/maps/search/?api=1&query=12.982613%2C77.605862", "shivajinagar"),
+        KnownVenue("Sharief Bhai Food Plaza", "16 Mosque Road, Frazer Town, Bengaluru",
+                   "https://www.whatshot.in/bangalore/eid-meals-menu-bangalore-c-29666",
+                   "Sharief Bhai has offered Eid al-Fitr meal packs. Its Food Plaza serves Dakhni biryani and kebabs. Ask this branch about dining hours and Eid specials.",
+                   feature_link("6de14e15502c8e6c"), "frazer town"),
+        KnownVenue("Albert Bakery", "93 Mosque Road, Frazer Town, Bengaluru",
+                   "https://lbbstatic.lbb.in/bangalore/this-bakery-in-bangalore-is-080d62/",
+                   "Albert Bakery on Mosque Road is known for Eid snacks. Ask the bakery about holiday opening hours and what is available that day.",
+                   "https://www.google.com/maps/search/?api=1&query=12.996969%2C77.614258", "frazer town"),
+        KnownVenue("Commercial Street", "Commercial Street, Shivajinagar, Bengaluru",
+                   "https://karnatakatourism.org/en/blogs/eid-celebrations-karnataka/",
+                   "Karnataka Tourism highlights Commercial Street for Eid al-Fitr shopping. Check individual shops for holiday hours.",
+                   "https://www.google.com/maps/search/?api=1&query=12.982166%2C77.608355", "shivajinagar"),
+    ),
 }
 DATED_FESTIVAL_VENUES = {
     ("bengaluru", "christmas", "2026-12-25"): (
