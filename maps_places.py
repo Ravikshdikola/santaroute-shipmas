@@ -365,6 +365,24 @@ FESTIVAL_VENUES = {
                    "Karnataka Tourism highlights Commercial Street for Eid al-Fitr shopping. Check individual shops for holiday hours.",
                    "https://www.google.com/maps/search/?api=1&query=12.982166%2C77.608355", "shivajinagar"),
     ),
+    ("bengaluru", "guru-nanak-jayanti"): (
+        KnownVenue("Guru Mandir (Sindhi Colony)", "39/A, Assaye Road, Sindhi Colony, Cox Town, Bengaluru",
+                   "https://www.sfob.in/associations.htm",
+                   "The Bangalore Sindhi Merchants Association observes Guru Nanak Jayanti and is based at Guru Mandir in Sindhi Colony. Ask the association about this year's programme and visitor access.",
+                   "https://www.google.com/maps/search/?api=1&query=12.995360%2C77.616700", "sindhi colony"),
+        KnownVenue("Gurudwara Sri Guru Singh Sabha", "Gurdwara Road, Halasuru, Bengaluru",
+                   "https://kstdc.co/wp-content/uploads/2024/09/Karnataka-Travel-Guide.pdf#page=43",
+                   "The Ulsoor gurdwara observes Guru Nanak Jayanti. The gurdwara normally offers Sunday langar, a shared community meal. Check the Gurpurab programme for the day's kirtan and langar times.",
+                   feature_link("6853132789cf71c3"), "halasuru"),
+        KnownVenue("Puj Sindhi Panchayat", "20, 2nd Cross KG Road, Anchepet, Gandhi Nagar, Bengaluru",
+                   "https://www.sfob.in/associations.htm",
+                   "The Sindhi Federation lists Guru Nanak Jayanti among the festivals observed by Puj Sindhi Panchayat on KG Road. Confirm the programme and whether guests can attend.",
+                   "https://www.google.com/maps/?cid=11805026351268715803", "gandhi nagar"),
+        KnownVenue("Sindhi Panchayat Dharamshala", "57 Dispensary Road, Shivajinagar, Bengaluru",
+                   "https://www.sfob.in/associations.htm",
+                   "The Sindhi Federation records Guru Nanak Jayanti celebrations and devotional gatherings at this dharamshala. Ask the organiser about the selected date's programme.",
+                   feature_link("45b1ce797b06a6e4"), "shivajinagar"),
+    ),
 }
 DATED_FESTIVAL_VENUES = {
     ("bengaluru", "christmas", "2026-12-25"): (

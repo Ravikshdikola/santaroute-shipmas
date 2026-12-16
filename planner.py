@@ -72,6 +72,9 @@ FESTIVAL_SEARCH = {
                     "diya markets rangoli festival activities", "Diwali Lakshmi puja diya lights celebrations")),
     "holi": ("Holi", ("public Holi colours celebrations", "Holi gujiya thandai festive lunch",
                     "Holi colours cultural programs", "public Holi celebrations or traditional festivities")),
+    "guru-nanak-jayanti": ("Guru Nanak Jayanti Gurpurab", ("Gurdwara Gurudwara prakash purab kirtan programme",
+                             "gurdwara langar community meal visitor information", "Sikh or Sindhi association Gurpurab katha seva",
+                             "gurdwara Gurpurab evening kirtan congregation organiser programme")),
     "christmas-eve": ("Christmas Eve", ("church crib nativity display", "Christmas Eve menus bakery",
                      "carols nativity church programme", "Christmas Eve vigil midnight Mass carols")),
     "easter": ("Easter Sunday", ("Easter Sunday Mass church service", "Easter brunch traditional food",
@@ -108,6 +111,8 @@ FESTIVAL_ALIASES = {
     "christmas": ("Xmas", "X-mas"), "diwali": ("Deepavali", "Deepawali", "Dipavali", "दीपावली"),
     "holi": ("Rangwali Holi",), "dussehra": ("Dasara", "Vijayadashami"), "shivratri": ("Mahashivaratri", "Shivaratri"),
     "ganesh-chaturthi": ("Ganeshotsav", "Vinayaka Chaturthi"), "onam": ("Onasadya", "Onam Sadya"),
+    "guru-nanak-jayanti": ("Gurunanak Jayanti", "Guru Nanak Jayanthi", "Guru Nanak Gurpurab", "Guru Nanak Dev Ji Gurpurab",
+                           "Guru Nanak’s Birthday", "Guru Nanak Birth Anniversary", "Guru Nanak Prakash Purab", "गुरुनानक जयंती"),
     "eid": ("Eid ul Fitr", "Id ul Fitr", "Eid ul Fitar", "Ramzan Eid", "Ramadan Eid", "Meethi Eid", "ईद-उल-फितर"),
     "bakrid": ("Bakra Eid", "Bakrid", "Eid ul Adha"),
     "muharram": ("Ashura", "Muharram", "आशूरा"), "jamat-ul-vida": ("Jumat al Wida", "Alvida Jumma", "Jamat ul Vida"),
@@ -172,9 +177,20 @@ BENGALURU_EID_VISITS = (
     ("18:00", "Commercial Street", "market", "Browse festive clothes and accessories on Bengaluru’s Eid shopping street.",
      "बेंगलुरु की इस मशहूर ईद खरीदारी वाली सड़क पर त्योहार के कपड़े और सजने-सँवरने का सामान देखें।"),
 )
-# These starting areas are near enough to use the Shivajinagar–Frazer Town route.
-BENGALURU_EID_STARTS = {"", "shivajinagar", "frazer town", "fraser town", "pulikeshi nagar", "tasker town",
-                       "ulsoor", "halasuru", "mg road", "indiranagar", "domlur", "brookefield", "marathahalli"}
+BENGALURU_GURPURAB_VISITS = (
+    ("09:30", "Guru Mandir (Sindhi Colony)", "service", "Ask the association which Guru Nanak Jayanti observances visitors can join.",
+     "संस्था से पूछें कि आगंतुक गुरु नानक जयंती के किन कार्यक्रमों में शामिल हो सकते हैं।"),
+    ("12:30", "Gurudwara Sri Guru Singh Sabha", "food", "Ask about the Gurpurab kirtan and join the vegetarian community langar when it is served.",
+     "गुरुपर्व के कीर्तन का समय पूछें और शाकाहारी सामुदायिक लंगर में शामिल हों।"),
+    ("15:30", "Puj Sindhi Panchayat", "service", "Ask the Panchayat about attending its Guru Nanak Jayanti observance.",
+     "गुरु नानक जयंती के कार्यक्रम में शामिल होने के बारे में पंचायत से पूछें।"),
+    ("18:00", "Sindhi Panchayat Dharamshala", "service", "Check the dharamshala’s Gurpurab programme before making the evening visit.",
+     "शाम को जाने से पहले धर्मशाला के गुरुपर्व कार्यक्रम का समय पता करें।"),
+)
+BENGALURU_FESTIVAL_VISITS = {"eid": BENGALURU_EID_VISITS, "guru-nanak-jayanti": BENGALURU_GURPURAB_VISITS}
+# Bookmarked festival routes cover central Bengaluru and nearby eastern starting areas.
+BENGALURU_FESTIVAL_STARTS = {"", "shivajinagar", "frazer town", "fraser town", "pulikeshi nagar", "tasker town", "cox town",
+                             "ulsoor", "halasuru", "mg road", "indiranagar", "domlur", "brookefield", "marathahalli"}
 CENTRAL_PUNE_VISITS = (
     ("10:00", "Pataleshwar Cave Temple", "walk", "See the rock-cut chambers and the stone Nandi pavilion.",
      "चट्टान में बनी गुफाएँ और नंदी मंडप देखें।"),
@@ -384,7 +400,8 @@ def festival_connection(stop: RouteStop, source: Evidence, day: PlanDay, confirm
         if confirmed:
             return True
         if stop.category in {"event", "service", "lights"}:
-            if re.search(r"\b(?:annual|annually|each year|every year|every christmas|traditionally|recurring)\b", context):
+            if (re.search(r"\b(?:annual|annually|yearly|each year|every year|traditionally|recurring)\b", context)
+                    or any(contains_name(context, f"{frequency} {term}") for term in terms for frequency in ("each", "every"))):
                 return True
         elif not re.search(rf"\b(?!{day.date.year}\b)20\d{{2}}\b", context):
             return True
@@ -537,7 +554,11 @@ class Planner:
                 search_topics.append(("", preferences[:150]))
         queries = []
         visit_date = f"{day.date.day} {month_name[day.date.month]} {day.date.year}"
+        date_context = f"{visit_date} {day_name[day.date.weekday()]}"
         occasion = day.info()
+        if occasion and missing_periods is not None and not map_first:
+            # A future programme may be unpublished. Find recurring venue traditions separately from dated events.
+            date_context = ""
         festival = FESTIVAL_SEARCH.get(day.occasion) if day.occasion else None
         festival_name = festival[0] if festival else occasion["en-IN"] if occasion else ""
         activities = festival[1] if festival else CHURCH_TOPICS if day.occasion in CHURCH_OBSERVANCES else None
@@ -561,7 +582,7 @@ class Planner:
                 focus = PARTY_PROFILES[party].activities[period].query if party else period
                 topic = f"{focus} {topic} visitor information venue address"
             map_hint = " address Google Maps directions" if missing_periods is not None else ""
-            queries.append((period, f"{area} {visit_date} {day_name[day.date.weekday()]} {topic}{map_hint}"[:390]))
+            queries.append((period, " ".join(filter(None, (area, date_context, f"{topic}{map_hint}")))[:390]))
         responses = await asyncio.gather(*(
             request_json(
                 self.client, "search_unavailable", "POST", "https://api.tavily.com/search", timeout=16,
@@ -737,6 +758,9 @@ class Planner:
             if f" {name} " not in f" {normalized_evidence} ":
                 continue
             confirmed = dated_evidence(stop.availability_quote, source.excerpt, day.date)
+            if confirmed and day.occasion:
+                confirmation = map_text(f"{source.title} {stop.availability_quote}")
+                confirmed = any(contains_name(confirmation, term) for term in festival_terms(day.occasion))
             catalog_match = source.festival_catalog and map_text(source.title) == map_text(stop.name)
             festival = catalog_match or festival_connection(stop, source, day, confirmed)
             festival_source = source
@@ -867,14 +891,14 @@ class Planner:
 
     async def draft_from_sources(self, location: Location, intent: Intent, ui_language: Locale, voice_language: Locale,
                                  day: PlanDay):
-        eid_backup = []
-        if day.occasion == "eid" and not intent.preferences.strip():
-            eid_backup = self.catalog_stops(location, intent.party, ui_language, day)
+        festival_backup = []
+        if day.occasion in BENGALURU_FESTIVAL_VISITS and not intent.preferences.strip():
+            festival_backup = self.catalog_stops(location, intent.party, ui_language, day)
         try:
             evidence = await self.search(location, intent.preferences, intent.party, day=day)
             draft = await self.select_route(location, intent, ui_language, voice_language, evidence, day) if evidence else None
         except ServiceError as exc:
-            if not eid_backup or exc.code not in LIVE_PLANNING_ERRORS:
+            if not festival_backup or exc.code not in LIVE_PLANNING_ERRORS:
                 raise
             evidence, draft = [], None
         lookups: dict[tuple[str, str], asyncio.Task[str]] = {}
@@ -886,10 +910,10 @@ class Planner:
             ordinary_lunch = next((stop for stop in stops if not stop["festival_stop"]), None)
             stops = [stop for stop in stops if stop["festival_stop"] or (stop is ordinary_lunch and not festive_lunch)]
         local_fallback = False
-        if eid_backup:
+        if festival_backup:
             if not any(stop["festival_stop"] for stop in stops):
                 stops = []
-            completed = self.add_missing_stops(stops, eid_backup)
+            completed = self.add_missing_stops(stops, festival_backup)
             local_fallback = completed != stops
             stops = completed
         missing = set(EXPANDED_TOPICS) - {stop["period"] for stop in stops}
@@ -963,10 +987,11 @@ class Planner:
                       *DATED_FESTIVAL_VENUES["bengaluru", "christmas", day.date.isoformat()])
         elif day.occasion == "diwali" and location.city == "Bengaluru" and not location.neighborhood:
             visits, venues = CENTRAL_BENGALURU_DIWALI_VISITS, FESTIVAL_VENUES["bengaluru", "diwali"]
-        elif day.occasion == "eid" and location.city == "Bengaluru" and (
-            known_locality(location.label) or map_text(location.neighborhood) in BENGALURU_EID_STARTS
+        elif day.occasion in BENGALURU_FESTIVAL_VISITS and location.city == "Bengaluru" and (
+            known_locality(location.label) or map_text(location.neighborhood) in BENGALURU_FESTIVAL_STARTS
         ):
-            visits, venues = BENGALURU_EID_VISITS, FESTIVAL_VENUES["bengaluru", "eid"]
+            visits = BENGALURU_FESTIVAL_VISITS[day.occasion]
+            venues = FESTIVAL_VENUES["bengaluru", day.occasion]
         elif not day.occasion and not location.neighborhood and map_text(location.city) in {
             "pune", "pune india", "pune maharashtra", "pune maharashtra india",
         }:
