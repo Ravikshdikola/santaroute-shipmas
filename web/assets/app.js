@@ -12,9 +12,11 @@ const copy = {
     visitDate: "Plan date", planStyle: "Plan style", calendar: "Indian festival calendar",
     chooseFestival: "Choose a festival date", checkingDate: "Checking date…", autoTheme: "Based on the date", regular: "Regular day",
     calendarLoading: "Loading festival dates…", calendarUnavailable: "Festival dates could not load. You can still enter a date.",
-    calendarNote: "Dates can vary by region. * Subject to local moon sighting.",
-    calendarFixed: "Only fixed-date holidays are listed for this year.", noUpcomingFestivals: "No upcoming festivals this year",
+    calendarNote: "Dates vary by region and tradition. * Estimated Islamic date, subject to local moon sighting.",
+    calendarLimited: "Only some observances are available for this year.", noUpcomingFestivals: "No upcoming festivals this year",
+    ramadanStart: "Start of Ramadan",
     sourceCalendar: "Holiday calendar", sourceRegional: "Additional observances",
+    sourceFaith: { western: "Christian calendar in India", orthodox: "Orthodox calendar", islamic: "Islamic date estimates" },
     destinationPlaceholder: "City, area, or landmark", partyLegend: "Who’s coming?", planButton: "Plan my day",
     solo: "Solo", friends: "Friends", couple: "Couple", family: "Family",
     morning: "Morning", lunch: "Lunch", afternoon: "Afternoon", evening: "Evening",
@@ -58,9 +60,11 @@ const copy = {
     visitDate: "प्लान की तारीख", planStyle: "प्लान का प्रकार", calendar: "भारतीय त्योहार कैलेंडर",
     chooseFestival: "त्योहार की तारीख चुनें", checkingDate: "तारीख जाँची जा रही है…", autoTheme: "तारीख के अनुसार", regular: "सामान्य दिन",
     calendarLoading: "त्योहारों की तारीखें लोड हो रही हैं…", calendarUnavailable: "त्योहारों की तारीखें नहीं मिलीं। आप तारीख चुन सकते हैं।",
-    calendarNote: "तारीखें क्षेत्र के अनुसार बदल सकती हैं। * स्थानीय चाँद दिखने पर निर्भर।",
-    calendarFixed: "इस साल के लिए सिर्फ़ तय तारीख वाले अवकाश दिख रहे हैं।", noUpcomingFestivals: "इस साल कोई आगामी त्योहार नहीं है",
+    calendarNote: "तारीखें क्षेत्र और परंपरा के अनुसार बदल सकती हैं। * अनुमानित इस्लामी तारीख, स्थानीय चाँद दिखने पर निर्भर।",
+    calendarLimited: "इस साल के लिए कुछ ही त्योहारों की तारीखें उपलब्ध हैं।", noUpcomingFestivals: "इस साल कोई आगामी त्योहार नहीं है",
+    ramadanStart: "रमज़ान की शुरुआत",
     sourceCalendar: "अवकाश कैलेंडर", sourceRegional: "अन्य त्योहार",
+    sourceFaith: { western: "भारत में ईसाई कैलेंडर", orthodox: "ऑर्थोडॉक्स कैलेंडर", islamic: "अनुमानित इस्लामी तारीखें" },
     destinationPlaceholder: "शहर, इलाका या मशहूर जगह", partyLegend: "कौन साथ आ रहा है?", planButton: "दिन का प्लान बनाएं",
     solo: "अकेले", friends: "दोस्त", couple: "साथी", family: "परिवार",
     morning: "सुबह", lunch: "दोपहर का खाना", afternoon: "दोपहर", evening: "शाम",
@@ -211,18 +215,22 @@ function renderCalendar(requestedTheme = theme.value) {
   time.textContent = dateLabel(value);
   time.dateTime = value;
 
-  const upcoming = (calendar?.events || []).filter((item) => item.date >= visitDate.min);
+  const upcoming = (calendar?.events || []).filter((item) => item.date >= visitDate.min && item.id !== "ramadan-ongoing");
   festivalJump.replaceChildren(new Option(calendar && !upcoming.length ? words.noUpcomingFestivals : words.chooseFestival, ""),
     ...upcoming.map((item) => new Option(
-      `${item[language]}${item.tentative ? "*" : ""} · ${dateLabel(item.date, false)}`, `${item.date}|${item.id}`,
+      `${item.id === "ramadan" ? words.ramadanStart : item[language]}${item.tentative ? "*" : ""} · ${dateLabel(item.date, false)}`,
+      `${item.date}|${item.id}`,
     )));
   festivalJump.disabled = !upcoming.length;
-  el("calendar-note").textContent = calendar ? (calendar.movable_dates ? words.calendarNote : words.calendarFixed)
+  el("calendar-note").textContent = calendar
+    ? [calendar.movable_dates ? "" : words.calendarLimited, calendar.faith_sources?.islamic ? words.calendarNote : ""]
+      .filter(Boolean).join(" ")
     : calendarRequests.has(year) ? words.calendarLoading : words.calendarUnavailable;
   const sources = el("calendar-sources");
-  sources.replaceChildren(...(calendar?.sources || []).map((url, index) => makeLink(
-    index === 0 ? words.sourceCalendar : words.sourceRegional, url,
-  )));
+  sources.replaceChildren(
+    ...(calendar?.sources || []).map((url, index) => makeLink(index === 0 ? words.sourceCalendar : words.sourceRegional, url)),
+    ...Object.entries(calendar?.faith_sources || {}).map(([tradition, url]) => makeLink(words.sourceFaith[tradition], url)),
+  );
   sources.hidden = !sources.childElementCount;
 }
 

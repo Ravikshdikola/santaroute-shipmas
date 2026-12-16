@@ -156,7 +156,7 @@ async def plan_reply(client: httpx.AsyncClient, command: str) -> str:
         today = today_in_india()
         if intent.plan_date and intent.plan_date < today:
             return ("आज या आने वाली कोई तारीख चुनें।" if language == "hi-IN" else "Choose today or a future date.")
-        day = PlanDay.select(intent.plan_date or today)
+        day = PlanDay.select(intent.plan_date or today, intent.plan_occasion or "auto")
         plan, _ = await plan_with_city_fallback(planner, location, intent, language, language, day)
         return format_route(plan, language)
     except ServiceError as exc:
